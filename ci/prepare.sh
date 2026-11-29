@@ -41,6 +41,12 @@ if [ "${cur}" != "${XNU_COMMIT}" ]; then
   cp -a "${WORK}/xnu-src" "${WORK}/dxb/xnu"
 fi
 
+# G1 branch: built-in IONetworkingFamily needs the SDK's TargetConditionals.h.
+if [ -d "${WORK}/dxb/xnu/iokit/sweet_ionet" ]; then
+  sdk=$(xcrun --sdk macosx --show-sdk-path)
+  cp "${sdk}/usr/include/TargetConditionals.h" "${WORK}/dxb/xnu/iokit/sweet_ionet/"
+fi
+
 if ! command -v gum >/dev/null || ! command -v jq >/dev/null || ! command -v cmake >/dev/null || ! command -v ninja >/dev/null || ! command -v ccache >/dev/null; then
   export HOMEBREW_NO_AUTO_UPDATE=1
   brew install jq gum xcodes cmake ninja ccache
