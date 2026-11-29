@@ -21,7 +21,16 @@ git -C "${WORK}/xnu-src" fetch --depth 1 origin "${XNU_COMMIT}"
 git -C "${WORK}/xnu-src" checkout --detach "${XNU_COMMIT}"
 
 if [ ! -d "${WORK}/dxb/.git" ]; then
-  git clone "${DXB_REPO}" "${WORK}/dxb"
+  clone="${WORK}/dxb.clone"
+  rm -rf "${clone}"
+  git clone "${DXB_REPO}" "${clone}"
+  if [ -d "${WORK}/dxb" ]; then
+    rsync -a --exclude xnu --exclude build --exclude fakeroot --exclude .cache --exclude venv \
+      "${clone}/" "${WORK}/dxb/"
+    rm -rf "${clone}"
+  else
+    mv "${clone}" "${WORK}/dxb"
+  fi
 fi
 git -C "${WORK}/dxb" fetch --depth 1 origin "${DXB_COMMIT}"
 git -C "${WORK}/dxb" checkout --detach "${DXB_COMMIT}"
