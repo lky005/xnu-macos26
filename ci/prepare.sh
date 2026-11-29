@@ -26,8 +26,11 @@ fi
 git -C "${WORK}/dxb" fetch --depth 1 origin "${DXB_COMMIT}"
 git -C "${WORK}/dxb" checkout --detach "${DXB_COMMIT}"
 
-rm -rf "${WORK}/dxb/xnu"
-cp -a "${WORK}/xnu-src" "${WORK}/dxb/xnu"
+cur=$(git -C "${WORK}/dxb/xnu" rev-parse HEAD 2>/dev/null || true)
+if [ "${cur}" != "${XNU_COMMIT}" ]; then
+  rm -rf "${WORK}/dxb/xnu"
+  cp -a "${WORK}/xnu-src" "${WORK}/dxb/xnu"
+fi
 
 if ! command -v gum >/dev/null || ! command -v jq >/dev/null || ! command -v cmake >/dev/null || ! command -v ninja >/dev/null || ! command -v ccache >/dev/null; then
   export HOMEBREW_NO_AUTO_UPDATE=1

@@ -59,6 +59,8 @@ jobs:
             work/dxb/fakeroot
             work/dxb/.cache
             work/dxb/venv
+            work/dxb/xnu
+            work/xnu-src
             work/kdk
             .ccache
           key: xnu-${{ env.XNU_COMMIT }}-dxb-${{ env.DXB_COMMIT }}-${{ inputs.machine }}-${{ inputs.kconfig }}-${{ steps.tool.outputs.xcode }}-${{ hashFiles('ci/**','.github/workflows/kernel.yml') }}
@@ -93,6 +95,8 @@ jobs:
             work/dxb/fakeroot
             work/dxb/.cache
             work/dxb/venv
+            work/dxb/xnu
+            work/xnu-src
             work/kdk
             .ccache
           key: ${{ steps.cache.outputs.cache-primary-key }}
