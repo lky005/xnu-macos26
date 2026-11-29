@@ -1,0 +1,37 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+set -euo pipefail
+
+ROOT="${GITHUB_WORKSPACE:-$(cd "$(dirname "$0")/.." && pwd)}"
+WORK="${ROOT}/work"
+
+: "${XNU_REPO:=https://github.com/lky005/xnu-macos26.git}"
+: "${XNU_COMMIT:=fa6388064f836ddf096ac610ab87730dfedf5393}"
+: "${DXB_REPO:=https://github.com/blacktop/darwin-xnu-build.git}"
+: "${DXB_COMMIT:=663906528d1cd5ea8fde7de6f16de73db9511549}"
+
+echo "workspace: ${ROOT}"
+echo "xnu: ${XNU_REPO} @ ${XNU_COMMIT}"
+echo "dxb: ${DXB_REPO} @ ${DXB_COMMIT}"
+
+if [ ! -d "${WORK}/xnu-src/.git" ]; then
+  git clone --filter=blob:none "${XNU_REPO}" "${WORK}/xnu-src"
+fi
+git -C "${WORK}/xnu-src" fetch --depth 1 origin "${XNU_COMMIT}"
+git -C "${WORK}/xnu-src" checkout --detach "${XNU_COMMIT}"
+
+if [ ! -d "${WORK}/dxb/.git" ]; then
+  git clone "${DXB_REPO}" "${WORK}/dxb"
+fi
+git -C "${WORK}/dxb" fetch --depth 1 origin "${DXB_COMMIT}"
+git -C "${WORK}/dxb" checkout --detach "${DXB_COMMIT}"
+
+rm -rf "${WORK}/dxb/xnu"
+cp -a "${WORK}/xnu-src" "${WORK}/dxb/xnu"
+
+if ! command -v gum >/dev/null || ! command -v jq >/dev/null || ! command -v cmake >/dev/null || ! command -v ninja >/dev/null || ! command -v ccache >/dev/null; then
+  export HOMEBREW_NO_AUTO_UPDATE=1
+  brew install jq gum xcodes cmake ninja ccache
+fi
+
+echo "prepare complete"

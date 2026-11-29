@@ -1,0 +1,98 @@
+name: kernel
+
+on:
+  workflow_dispatch:
+    inputs:
+      machine:
+        description: "XNU MACHINE_CONFIG"
+        type: string
+        default: VMAPPLE
+      kconfig:
+        description: "KERNEL_CONFIG"
+        type: string
+        default: DEVELOPMENT
+      xnu_commit:
+        description: "Apple XNU commit to build"
+        type: string
+        default: fa6388064f836ddf096ac610ab87730dfedf5393
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kernel-${{ github.ref }}-${{ inputs.machine }}
+  cancel-in-progress: false
+
+env:
+  XNU_REPO: https://github.com/lky005/xnu-macos26.git
+  XNU_COMMIT: ${{ inputs.xnu_commit }}
+  DXB_REPO: https://github.com/blacktop/darwin-xnu-build.git
+  DXB_COMMIT: 663906528d1cd5ea8fde7de6f16de73db9511549
+  MACOS_VERSION: "26.5"
+  MACHINE_CONFIG: ${{ inputs.machine }}
+  KERNEL_CONFIG: ${{ inputs.kconfig }}
+  ARCH_CONFIG: ARM64
+  CCACHE_DIR: ${{ github.workspace }}/.ccache
+
+jobs:
+  kernel:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        id: tool
+        run: |
+          set -euo pipefail
+          sw_vers
+          xcodebuild -version
+          xcrun --show-sdk-version
+          echo "xcode=$(xcodebuild -version | head -1 | tr ' ' '_')" >> "$GITHUB_OUTPUT"
+
+      - name: Restore build cache
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            work/dxb/build
+            work/dxb/fakeroot
+            work/dxb/.cache
+            work/dxb/venv
+            work/kdk
+            .ccache
+          key: xnu-${{ env.XNU_COMMIT }}-dxb-${{ env.DXB_COMMIT }}-${{ inputs.machine }}-${{ inputs.kconfig }}-${{ steps.tool.outputs.xcode }}-${{ hashFiles('ci/**','.github/workflows/kernel.yml') }}
+          restore-keys: |
+            xnu-${{ env.XNU_COMMIT }}-dxb-${{ env.DXB_COMMIT }}-${{ inputs.machine }}-${{ inputs.kconfig }}-
+
+      - name: Prepare source
+        run: bash ci/prepare.sh
+
+      - name: Build kernel
+        run: bash ci/build.sh
+
+      - name: Package artifacts
+        if: always()
+        run: bash ci/package.sh
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kernel-${{ inputs.machine }}-${{ github.run_id }}
+          path: out/
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Save build cache
+        if: success() && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            work/dxb/build
+            work/dxb/fakeroot
+            work/dxb/.cache
+            work/dxb/venv
+            work/kdk
+            .ccache
+          key: ${{ steps.cache.outputs.cache-primary-key }}
