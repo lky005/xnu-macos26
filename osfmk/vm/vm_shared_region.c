@@ -849,6 +849,11 @@ vm_shared_region_create(
 		goto done;
 	}
 
+#if defined(ARM64_BOARD_CONFIG_A5XELTE)
+	/* Lab bring-up: the 16 KiB-signed iOS cache runs on 4 KiB VM pages. */
+	vm_map_cs_enforcement_set(sub_map, false);
+	vm_map_cs_enforcement_set(config_map, false);
+#else
 	/* shared regions should always enforce code-signing */
 	vm_map_cs_enforcement_set(sub_map, true);
 	assert(vm_map_cs_enforcement(sub_map));
@@ -856,6 +861,7 @@ vm_shared_region_create(
 	vm_map_cs_enforcement_set(config_map, true);
 	assert(vm_map_cs_enforcement(config_map));
 	assert(pmap_get_vm_map_cs_enforced(vm_map_pmap(config_map)));
+#endif
 
 	assert(!sub_map->disable_vmentry_reuse);
 	sub_map->is_nested_map = TRUE;
@@ -3302,10 +3308,10 @@ vm_shared_region_slide_page_v3(
 
 		bool isBind = (value & (1ULL << 62)) != 0;
 		if (isBind) {
-#if CONFIG_SPTM
+#if CONFIG_SPTM && __has_feature(ptrauth_calls)
 			pmap_batch_sign_user_ptr(NULL, NULL, 0, 0, 0);
 			assert(preemption_enabled());
-#endif /* CONFIG_SPTM */
+#endif /* CONFIG_SPTM && __has_feature(ptrauth_calls) */
 			return KERN_FAILURE;
 		}
 
@@ -3345,6 +3351,9 @@ vm_shared_region_slide_page_v3(
 			} else {
 				memcpy(rebaseLocation, &value, sizeof(value));
 			}
+#else /* __has_feature(ptrauth_calls) */
+			/* no pointer authentication: store the plain rebased pointer */
+			memcpy(rebaseLocation, &value, sizeof(value));
 #endif /* __has_feature(ptrauth_calls) */
 		} else {
 			// The new value for a rebase is the low 51-bits of the threaded value plus the slide.
@@ -3359,11 +3368,11 @@ vm_shared_region_slide_page_v3(
 		}
 	} while (delta != 0);
 
-#if CONFIG_SPTM
+#if CONFIG_SPTM && __has_feature(ptrauth_calls)
 	/* Sign the leftovers if there's any. */
 	pmap_batch_sign_user_ptr(NULL, NULL, 0, 0, 0);
 	assert(preemption_enabled());
-#endif /* CONFIG_SPTM */
+#endif /* CONFIG_SPTM && __has_feature(ptrauth_calls) */
 
 	return KERN_SUCCESS;
 }
@@ -3564,6 +3573,9 @@ vm_shared_region_slide_page_v5(
 			} else {
 				memcpy(rebaseLocation, &value, sizeof(value));
 			}
+#else /* __has_feature(ptrauth_calls) */
+			/* no pointer authentication: store the plain rebased pointer */
+			memcpy(rebaseLocation, &value, sizeof(value));
 #endif /* __has_feature(ptrauth_calls) */
 		} else {
 			// the value already has the correct low bits, so just add in the high8 if it exists
@@ -3572,11 +3584,11 @@ vm_shared_region_slide_page_v5(
 		}
 	} while (delta != 0);
 
-#if CONFIG_SPTM
+#if CONFIG_SPTM && __has_feature(ptrauth_calls)
 	/* Sign the leftovers if there's any. */
 	pmap_batch_sign_user_ptr(NULL, NULL, 0, 0, 0);
 	assert(preemption_enabled());
-#endif /* CONFIG_SPTM */
+#endif /* CONFIG_SPTM && __has_feature(ptrauth_calls) */
 
 	return KERN_SUCCESS;
 }

@@ -6,3 +6,30 @@ iokit/Kernel/IOPMrootDomain.cpp    					optional iokitcpp
 # SMP
 iokit/Kernel/arm/AppleARMSMP.cpp    					optional iokitcpp
 
+# SWEET device-tree platform (empty translation unit on other boards)
+iokit/Kernel/arm/SweetPlatformExpert.cpp                         optional iokitcpp
+
+iokit/Kernel/arm/SweetCPU.cpp                                    optional iokitcpp
+iokit/Kernel/arm/SweetEntitlements.cpp                           optional iokitcpp
+iokit/Kernel/arm/SweetKeyStore.cpp                               optional iokitcpp
+iokit/Kernel/arm/SweetWatchdog.cpp                               optional iokitcpp
+iokit/Kernel/arm/SweetSurface.cpp                                optional iokitcpp
+iokit/Kernel/arm/SweetFramebuffer.cpp                            optional iokitcpp
+
+# ruby ECM: built-in IONetworkingFamily sources (APSL, 0497 staging) and the
+# MTU3/ECM driver faces.
+iokit/sweet_ionet/IOEthernetController.cpp       optional iokitcpp
+iokit/sweet_ionet/IOEthernetInterface.cpp        optional iokitcpp
+iokit/sweet_ionet/IOKernelDebugger.cpp           optional iokitcpp
+iokit/sweet_ionet/IOMbufMemoryCursor.cpp         optional iokitcpp
+iokit/sweet_ionet/IONetworkController.cpp        optional iokitcpp
+iokit/sweet_ionet/IONetworkData.cpp              optional iokitcpp
+iokit/sweet_ionet/IONetworkInterface.cpp         optional iokitcpp
+iokit/sweet_ionet/IONetworkMedium.cpp            optional iokitcpp
+iokit/sweet_ionet/IONetworkStack.cpp             optional iokitcpp
+iokit/sweet_ionet/IONetworkUserClient.cpp        optional iokitcpp
+iokit/sweet_ionet/IOOutputQueue.cpp              optional iokitcpp
+iokit/sweet_ionet/IOPacketQueue.cpp              optional iokitcpp
+iokit/Kernel/arm/RubyECMEthernet.cpp                           optional iokitcpp
+iokit/Kernel/arm/RubyUSBIntService.cpp                           optional iokitcpp
+iokit/Kernel/arm/RubyGICInterruptController.cpp                  optional iokitcpp

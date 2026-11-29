@@ -66,6 +66,12 @@ COMP_SUBDIRS = \
 # DO NOT ADD MORE HERE.
 #
 # -Wno-cast-align
+# ruby: IONetworkingFamily built in (iokit/sweet_ionet), compiled like its kext.
+RUBY_IONET_ROOT = $(SRCROOT)/iokit/sweet_ionet
+RUBY_IONET_OBJS = RubyECMEthernet.cpo IOEthernetController.cpo IOEthernetInterface.cpo IOKernelDebugger.cpo IOMbufMemoryCursor.cpo IONetworkController.cpo IONetworkData.cpo IONetworkInterface.cpo IONetworkMedium.cpo IONetworkStack.cpo IONetworkUserClient.cpo IOOutputQueue.cpo IOPacketQueue.cpo
+$(foreach o,$(RUBY_IONET_OBJS),$(eval $(o)_CFLAGS_ADD += -D__PRIVATE_SPI__ -include libkern/c++/OSMetaClass.h -I$(RUBY_IONET_ROOT)/include -I$(RUBY_IONET_ROOT) -idirafter $(SRCROOT)/bsd))
+$(foreach o,$(RUBY_IONET_OBJS),$(eval $(o)_CXXWARNFLAGS_ADD += -w -Wno-error))
+
 IODataQueue.cpo_CXXWARNFLAGS_ADD += -Wno-cast-align
 IOHibernateIO.cpo_CXXWARNFLAGS_ADD += -Wno-cast-align
 IOHibernateRestoreKernel.o_CWARNFLAGS_ADD += -Wno-cast-align

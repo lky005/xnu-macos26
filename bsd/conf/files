@@ -103,6 +103,21 @@ bsd/dev/dtrace/fasttrap.c		optional config_dtrace
 bsd/dev/random/randomdev.c		standard
 
 bsd/dev/memdev.c			standard
+bsd/dev/ruby_usb.c			standard
+bsd/dev/ruby_usb_config.c		standard
+bsd/dev/ruby_usb_ep.c			standard
+bsd/dev/ruby_usb_ep_test.c		standard
+bsd/dev/ruby_usb_gadget.c		standard
+bsd/dev/ruby_usb_io.c			standard
+bsd/dev/ruby_usb_plat.c			standard
+bsd/dev/ruby_usb_port.c			standard
+bsd/dev/ruby_usb_qmu.c			standard
+bsd/dev/ruby_ecm.c			standard
+bsd/dev/ruby_log.c			standard
+bsd/dev/ruby_g1_stubs.c			standard
+bsd/dev/ruby_hal.c			standard
+bsd/dev/ruby_eint.c			standard
+bsd/dev/ruby_irq.c			standard
 bsd/dev/mem.c				standard
 bsd/dev/munge.c 			optional config_requires_u32_munging
 bsd/dev/unix_startup.c			standard
@@ -398,6 +413,10 @@ bsd/kern/kern_core.c			optional config_ucoredump
 bsd/kern/kern_credential.c		standard
 bsd/kern/kern_crossarch.c		standard
 bsd/kern/kern_cs.c			standard
+bsd/kern/sweet_amfi.c			standard
+
+# Apple OSS hfs-627.100.6, staged by xnu/patches/0026-stage-hfs.sh
+
 bsd/kern/kern_csr.c			optional config_csr
 bsd/kern/kern_debug.c			standard
 bsd/kern/kern_symfile.c			standard
