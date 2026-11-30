@@ -5,6 +5,7 @@
 #include <sys/param.h>
 #include <sys/systm.h>
 #include <kern/locks.h>
+#include <os/atomic_private.h>
 
 #define SWEET_LOG_SIZE (4u << 20)
 
