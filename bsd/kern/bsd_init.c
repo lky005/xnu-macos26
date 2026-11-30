@@ -1023,6 +1023,17 @@ bsd_init(void)
 	bsd_init_kprintf("calling inittodr\n");
 	inittodr(0);
 
+#if defined(ARM64_BOARD_CONFIG_SWEET)
+	{
+		int ufsprobe = 0;
+		if (PE_parse_boot_argn("ufsprobe", &ufsprobe, sizeof(ufsprobe)) && ufsprobe) {
+			extern int sweet_ufs_probe(void);
+			int ufs_err = sweet_ufs_probe();
+			printf("SWEET UFS: probe %s (%d)\n", ufs_err ? "failed" : "ok", ufs_err);
+		}
+	}
+#endif
+
 	/* Mount the root file system. */
 	while (TRUE) {
 		int err;

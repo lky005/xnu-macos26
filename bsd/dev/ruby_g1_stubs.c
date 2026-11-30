@@ -195,14 +195,6 @@ sweet_trace_match(const char *comm, int pid)
 	return strncmp(comm, name, MAXCOMLEN) == 0;
 }
 
-/* UFS is not ported in G1; ufsroot0 must fail cleanly (IOKitBSDInit panics). */
-int
-sweet_ufs_rootdev(dev_t *dev)
-{
-	(void)dev;
-	return ENODEV;
-}
-
 /* USB tty/raw console companions are deferred; EP2 live-log still works. */
 int
 ruby_tty_init(void)

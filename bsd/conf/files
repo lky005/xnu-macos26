@@ -114,6 +114,7 @@ bsd/dev/ruby_usb_port.c			standard
 bsd/dev/ruby_usb_qmu.c			standard
 bsd/dev/ruby_ecm.c			standard
 bsd/dev/ruby_log.c			standard
+bsd/dev/sweet_ufs.c			standard
 bsd/dev/ruby_g1_stubs.c			standard
 bsd/dev/ruby_hal.c			standard
 bsd/dev/ruby_eint.c			standard
