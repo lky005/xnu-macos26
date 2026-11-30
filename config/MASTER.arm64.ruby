@@ -126,3 +126,5 @@ options CONFIG_MACF_LAZY_VNODE_LABELS   # Turn on labels, don't preallocate
 options   CONFIG_RESLIDE_SHARED_CACHE		# <reslide_shared_cache>
 options   CONFIG_KERNEL_TBI		# <kernel_tbi>
 options   CONFIG_KERNEL_TAGGING		# <kernel_tagging>
+
+options		SWEET_HFS		# Built-in Apple OSS HFS (SWEET)
