@@ -276,7 +276,8 @@ _cnputc(char c, bool poll)
  * @param size The number of characters to print to the console.
  */
 #if defined(ARM64_BOARD_CONFIG_SWEET)
-extern void sweet_log_append(const char *c, int size);  /* bsd/dev/sweet_ufs.c */
+extern void sweet_log_append(const char *c, int size);  /* bsd/dev/ruby_log.c */
+extern void sweet_early_console_write(const char *s, int size);
 #endif
 #if defined(ARM64_BOARD_CONFIG_A5XELTE)
 extern void a5xelte_log_append(const char *c, int size); /* bsd/dev/a5xelte_emmc.c */
@@ -551,6 +552,15 @@ void
 console_write(char *str, int size)
 {
 	if (disableConsoleOutput) {
+#if defined(ARM64_BOARD_CONFIG_SWEET)
+		/*
+		 * Graphics-boot (LK splash) pauses the standard console before we
+		 * get a video console; keep the log ring complete and mirror to the
+		 * early framebuffer console so boot says something on ruby.
+		 */
+		sweet_log_append(str, size);
+		sweet_early_console_write(str, size);
+#endif
 		return;
 	}
 
@@ -561,6 +571,11 @@ console_write(char *str, int size)
 	int i = 0;
 
 	if (__improbable(console_suspended || !is_console_initialized() || pmap_in_ppl())) {
+#if defined(ARM64_BOARD_CONFIG_SWEET)
+		if (!pmap_in_ppl()) {
+			sweet_early_console_write(str, size);
+		}
+#endif
 		/*
 		 * Output directly to console in the following cases:
 		 * 1. If this is early in boot before the console has been initialized.

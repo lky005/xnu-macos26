@@ -12,6 +12,8 @@ void sweet_early_putc(char c);
 void sweet_early_panic(const char *fmt, va_list *args);
 void sweet_early_relocate(uint64_t base);
 void sweet_early_disable(void);
+void sweet_early_console_attach(void);
+void sweet_early_console_write(const char *s, int size);
 #else
 static inline void sweet_early_mark(unsigned int stage, const char *label)
 {
@@ -19,6 +21,12 @@ static inline void sweet_early_mark(unsigned int stage, const char *label)
 	(void)label;
 }
 static inline void sweet_early_disable(void) {}
+static inline void sweet_early_console_attach(void) {}
+static inline void sweet_early_console_write(const char *s, int size)
+{
+	(void)s;
+	(void)size;
+}
 #endif
 
 #endif

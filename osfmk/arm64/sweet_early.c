@@ -135,6 +135,7 @@ extern unsigned char iso_font[256 * 16];
 /* Initialized data must remain writable until disable, including panics. */
 static unsigned int early_row, early_col;
 static unsigned int early_started, early_disabled, early_panicking;
+static unsigned int early_console_attached;
 
 static void
 sweet_early_clear_row(void)
@@ -200,13 +201,15 @@ sweet_early_mark(unsigned int stage, const char *label)
 	if (early_disabled || stage > 20) {
 		return;
 	}
-	uint32_t color = 0xff00ff00u | ((stage & 7u) * 32u << 16);
-	for (unsigned int y = EARLY_HEIGHT - 32; y < EARLY_HEIGHT; y++) {
-		for (unsigned int x = stage * 48; x < (stage + 1) * 48; x++) {
-			EARLY_FB[y * EARLY_STRIDE + x] = color;
+	if (!early_console_attached) {
+		uint32_t color = 0xff00ff00u | ((stage & 7u) * 32u << 16);
+		for (unsigned int y = EARLY_HEIGHT - 32; y < EARLY_HEIGHT; y++) {
+			for (unsigned int x = stage * 48; x < (stage + 1) * 48; x++) {
+				EARLY_FB[y * EARLY_STRIDE + x] = color;
+			}
 		}
+		__asm__ volatile("dsb sy" ::: "memory");
 	}
-	__asm__ volatile("dsb sy" ::: "memory");
 	sweet_early_string("SWEET EARLY ");
 	if (stage >= 10) {
 		sweet_early_putc((char)('0' + stage / 10));
@@ -247,5 +250,40 @@ sweet_early_disable(void)
 {
 	early_disabled = 1;
 	__asm__ volatile("dsb sy" ::: "memory");
+}
+
+/*
+ * Take over console text when the standard console is missing: no PE video
+ * (vcattach) and/or graphics-boot paused it. Clear the LK splash and stage
+ * bars once, then mirror console bytes through the ISO-font renderer.
+ */
+void
+sweet_early_console_attach(void)
+{
+	if (early_disabled || early_console_attached) {
+		return;
+	}
+	for (unsigned int y = 0; y < EARLY_HEIGHT; y++) {
+		volatile uint32_t *line = EARLY_FB + y * EARLY_STRIDE;
+		for (unsigned int x = 0; x < EARLY_WIDTH; x++) {
+			line[x] = 0xff000000u;
+		}
+	}
+	__asm__ volatile("dsb sy" ::: "memory");
+	early_row = early_col = 0;
+	early_started = 1;
+	early_console_attached = 1;
+	sweet_early_string("SWEET CONSOLE: early framebuffer console attached\n");
+}
+
+void
+sweet_early_console_write(const char *s, int size)
+{
+	if (!early_console_attached || early_disabled) {
+		return;
+	}
+	while (size-- > 0) {
+		sweet_early_putc(*s++);
+	}
 }
 #endif /* SWEET */

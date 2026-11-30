@@ -619,6 +619,9 @@ arm_init(
 	sweet_early_mark(20, "kprintf startup complete");
 	if (serial_exists) {
 		sweet_early_disable();
+	} else {
+		/* No UART and no PE video on ruby: keep the boot log on screen. */
+		sweet_early_console_attach();
 	}
 
 	serialmode = 0;
