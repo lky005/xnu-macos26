@@ -66,6 +66,7 @@ jobs:
           key: xnu-dxb-${{ env.DXB_COMMIT }}-${{ inputs.machine }}-${{ inputs.kconfig }}-${{ steps.tool.outputs.xcode }}-${{ hashFiles('ci/**','.github/workflows/kernel.yml') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             xnu-dxb-${{ env.DXB_COMMIT }}-${{ inputs.machine }}-${{ inputs.kconfig }}-${{ steps.tool.outputs.xcode }}-${{ hashFiles('ci/**','.github/workflows/kernel.yml') }}-
+            xnu-dxb-${{ env.DXB_COMMIT }}-${{ inputs.machine }}-${{ inputs.kconfig }}-${{ steps.tool.outputs.xcode }}-
 
       - name: Prepare source
         run: bash ci/prepare.sh

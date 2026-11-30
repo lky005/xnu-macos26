@@ -21,6 +21,10 @@ if [ -d "${WORK}/kdk/KDK_${MACOS_VERSION}_25F71.kdk" ]; then
   export KDKROOT="${WORK}/kdk/KDK_${MACOS_VERSION}_25F71.kdk"
 fi
 
+# A restored cache can hold a kernel from an earlier commit; dxb skips building
+# when that file exists. Remove it so make relinks from the cached objects.
+rm -f "${DXB}/build/xnu.obj"/kernel.* 2>/dev/null || true
+
 echo "build: macos=${MACOS_VERSION} kernel=${KERNEL_CONFIG} arch=${ARCH_CONFIG} machine=${MACHINE_CONFIG}"
 echo "KDKROOT=${KDKROOT:-<dxb auto>}"
 
