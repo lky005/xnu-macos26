@@ -16,6 +16,11 @@
  */
 #include <libkern/OSKextLib.h>
 #include <pexpert/pexpert.h>
+#include <sys/param.h>
+#include <sys/systm.h>
+#include <sys/proc_internal.h>
+#include <sys/kauth.h>
+#include <sys/mount.h>
 #include <sys/mount_internal.h>
 #include <sys/sysctl.h>
 
