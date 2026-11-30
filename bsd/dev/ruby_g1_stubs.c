@@ -4,6 +4,7 @@
  */
 #include <sys/param.h>
 #include <sys/systm.h>
+#include <pexpert/pexpert.h>
 #include "ruby_battery.h"
 #include "ruby_probe.h"
 
@@ -74,11 +75,85 @@ ruby_probe_init(void)
 	return 0;
 }
 
+/*
+ * Ported from the iOS16 line (patches/0152-ruby-reboot.patch): the LK
+ * bootloader reads TOPRGU+0x24 (NONRST2, low four bits) after a reset;
+ * 3 is BOOT_BOOTLOADER.  The SWRST needs the LK sequence (restart key,
+ * then KEY|EXTEN|AUTO, then the SWRST key) or the CPU just hangs.
+ */
+#define RUBY_TOPRGU_PA     0x10007000u
+#define RUBY_TOPRGU_SIZE   0x1000u
+#define RUBY_WDT_MODE      0x00u
+#define RUBY_WDT_RST       0x08u
+#define RUBY_WDT_SWRST     0x14u
+#define RUBY_WDT_NONRST2   0x24u
+#define RUBY_WDT_MODE_KEY  0x22000000u
+#define RUBY_WDT_MODE_EXTEN (1u << 2)
+#define RUBY_WDT_MODE_AUTO  (1u << 4)
+#define RUBY_WDT_SWRST_KEY 0x1209u
+#define RUBY_BOOT_BOOTLOADER 3u
+
+static vm_offset_t ruby_wdt_base;
+static int ruby_reboot_allowed = -1;
+
+static uint32_t
+ruby_wdt_rd32(uint32_t off)
+{
+	return *(volatile uint32_t *)(ruby_wdt_base + off);
+}
+
+static void
+ruby_wdt_wr32(uint32_t off, uint32_t val)
+{
+	__asm__ volatile("dmb oshst" ::: "memory");
+	*(volatile uint32_t *)(ruby_wdt_base + off) = val;
+	__asm__ volatile("dsb osh" ::: "memory");
+}
+
 int
 ruby_probe_cmd(char *line)
 {
-	(void)line;
-	return 0;
+	uint32_t old, new, mode;
+
+	if (line == NULL) {
+		return 0;
+	}
+	if (strncmp(line, "reboot", 6) != 0) {
+		return 0;
+	}
+	if (strcmp(line, "reboot bootloader") != 0) {
+		printf("RUBY CMD: err: reboot bootloader\n");
+		return 1;
+	}
+
+	if (ruby_reboot_allowed < 0) {
+		int v = 0;
+		ruby_reboot_allowed = PE_parse_boot_argn("rubyreboot", &v, sizeof(v)) && v == 1;
+	}
+	if (!ruby_reboot_allowed) {
+		printf("RUBY WDT: reboot locked (rubyreboot=1)\n");
+		return 1;
+	}
+	if (ruby_wdt_base == 0) {
+		extern vm_offset_t ml_io_map(vm_offset_t, vm_size_t);
+		ruby_wdt_base = ml_io_map(RUBY_TOPRGU_PA, RUBY_TOPRGU_SIZE);
+	}
+	if (ruby_wdt_base == 0) {
+		printf("RUBY WDT: not mapped\n");
+		return 1;
+	}
+
+	old = ruby_wdt_rd32(RUBY_WDT_NONRST2);
+	new = (old & ~0xfu) | RUBY_BOOT_BOOTLOADER;
+	ruby_wdt_wr32(RUBY_WDT_NONRST2, new);
+	printf("RUBY WDT: boot mode old=%08x new=%08x read=%08x\n",
+	    old, new, ruby_wdt_rd32(RUBY_WDT_NONRST2));
+	ruby_wdt_wr32(RUBY_WDT_RST, 0x1971u);
+	mode = RUBY_WDT_MODE_KEY | RUBY_WDT_MODE_EXTEN | RUBY_WDT_MODE_AUTO;
+	ruby_wdt_wr32(RUBY_WDT_MODE, mode);
+	printf("RUBY WDT: swrst mode=%08x key=%04x\n", mode, RUBY_WDT_SWRST_KEY);
+	ruby_wdt_wr32(RUBY_WDT_SWRST, RUBY_WDT_SWRST_KEY);
+	return 1;
 }
 
 /* --- G1 link stubs: subsystem not ported yet (2026-11-30) --- */
