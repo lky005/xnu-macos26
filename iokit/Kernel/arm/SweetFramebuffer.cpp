@@ -1725,5 +1725,19 @@ IOMobileFramebufferUserClient::setProperties(OSObject *properties)
 {
 	return sweet_fb_set_properties("client", properties);
 }
+#else /* !ARM64_BOARD_CONFIG_STARLTE */
+IOReturn
+AppleCLCD::setProperties(OSObject *properties)
+{
+	(void)properties;
+	return kIOReturnUnsupported;
+}
+
+IOReturn
+IOMobileFramebufferUserClient::setProperties(OSObject *properties)
+{
+	(void)properties;
+	return kIOReturnUnsupported;
+}
 #endif
 #endif /* SWEET || A5XELTE */
