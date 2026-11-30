@@ -2078,6 +2078,8 @@ grade:
 	lret = load_machfile(imgp, mach_header, thread, &map, &load_result);
 	if (lret != LOAD_SUCCESS) {
 		error = load_return_to_errno(lret);
+		printf("SWEET DBG: load_machfile failed lret=%d errno=%d cputype=0x%x subtype=0x%x\n",
+		    lret, error, imgp->ip_origcputype, imgp->ip_origcpusubtype);
 
 		KERNEL_DEBUG_CONSTANT(BSDDBG_CODE(DBG_BSD_PROC, BSD_PROC_EXITREASON_CREATE) | DBG_FUNC_NONE,
 		    proc_getpid(p), OS_REASON_EXEC, EXEC_EXIT_REASON_BAD_MACHO, 0, 0);
@@ -2148,6 +2150,7 @@ grade:
 	 */
 	if ((error = imgact_setup_runtime_mitigations(imgp, &load_result, current_task(), new_task, map, p)) != 0) {
 		set_proc_name(imgp, p);
+		printf("SWEET DBG: runtime mitigations failed errno=%d\n", error);
 		exec_failure_reason = os_reason_create(OS_REASON_EXEC, EXEC_EXIT_REASON_BAD_MACHO);
 		if (bootarg_execfailurereports) {
 			exec_failure_reason->osr_flags |= OS_REASON_FLAG_GENERATE_CRASH_REPORT;
