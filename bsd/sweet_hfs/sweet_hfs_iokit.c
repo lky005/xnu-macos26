@@ -16,12 +16,6 @@
  */
 #include <libkern/OSKextLib.h>
 #include <pexpert/pexpert.h>
-#include <sys/param.h>
-#include <sys/systm.h>
-#include <sys/proc_internal.h>
-#include <sys/kauth.h>
-#include <sys/mount.h>
-#include <sys/mount_internal.h>
 #include <sys/sysctl.h>
 
 #include "hfs.h"
@@ -46,63 +40,6 @@ extern struct vfsops hfs_vfsops;
 void sweet_hfs_register(void);
 
 static vfstable_t sweet_hfs_vfs_handle;
-
-/*
- * vfs_fsadd links the new entry after the static table, which places it
- * behind mockfs in the vfsconf chain. vfs_mountroot walks that chain in
- * order and mockfs_mountroot always succeeds, so an appended HFS would
- * never be offered the root device. Keep mockfs the last resort: splice
- * the freshly registered HFS entry in front of it.
- */
-static void
-sweet_hfs_prioritize_root(vfstable_t node)
-{
-	struct vfstable *mockfs_entry = NULL;
-	struct vfstable *prev, *cur;
-
-	if (node == NULL) {
-		return;
-	}
-
-	for (cur = vfsconf; cur != NULL; cur = cur->vfc_next) {
-		if (!strcmp(cur->vfc_name, "mockfs")) {
-			mockfs_entry = cur;
-			break;
-		}
-	}
-	if (mockfs_entry == NULL || mockfs_entry == node->vfc_next) {
-		return;
-	}
-
-	/* Unlink node first; update the list head when node is at the front. */
-	prev = NULL;
-	for (cur = vfsconf; cur != NULL && cur != node; cur = cur->vfc_next) {
-		prev = cur;
-	}
-	if (cur == NULL) {
-		return;
-	}
-	if (prev == NULL) {
-		vfsconf = node->vfc_next;
-	} else {
-		prev->vfc_next = node->vfc_next;
-	}
-
-	/* Re-find mockfs after the unlink and insert node directly in front. */
-	prev = NULL;
-	for (cur = vfsconf; cur != mockfs_entry; cur = cur->vfc_next) {
-		prev = cur;
-	}
-	if (prev == NULL) {
-		node->vfc_next = vfsconf;
-		vfsconf = node;
-	} else {
-		node->vfc_next = mockfs_entry;
-		prev->vfc_next = node;
-	}
-
-	printf("SWEET HFS: vfsconf entry moved ahead of mockfs\n");
-}
 
 void
 sweet_hfs_register(void)
@@ -145,8 +82,6 @@ sweet_hfs_register(void)
 	if (ret) {
 		panic("SWEET HFS: vfs_fsadd failed: %d", ret);
 	}
-
-	sweet_hfs_prioritize_root(sweet_hfs_vfs_handle);
 
 	hfs_init_zones();
 	hfs_sysctl_register();

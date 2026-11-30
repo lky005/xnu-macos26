@@ -544,6 +544,65 @@ sweet_prewarm_start(void)
 }
 #endif
 
+#if SWEET_HFS
+/*
+ * vfs_fsadd() links kernel-resident filesystems into the first free vfsconf
+ * slot, which puts built-in HFS behind mockfs. vfs_mountroot() walks the
+ * chain in order and mockfs_mountroot() always succeeds, so HFS would never
+ * be offered the root device. Move the HFS entry in front of mockfs while
+ * keeping mockfs as the last resort.
+ */
+static void
+sweet_hfs_prioritize_root(void)
+{
+	struct vfstable *hfs_entry = NULL;
+	struct vfstable *mockfs_entry = NULL;
+	struct vfstable *prev, *cur;
+
+	for (cur = vfsconf; cur != NULL; cur = cur->vfc_next) {
+		if (!strcmp(cur->vfc_name, "hfs")) {
+			hfs_entry = cur;
+		} else if (!strcmp(cur->vfc_name, "mockfs")) {
+			mockfs_entry = cur;
+		}
+	}
+	if (hfs_entry == NULL || mockfs_entry == NULL ||
+	    mockfs_entry == hfs_entry->vfc_next) {
+		return;
+	}
+
+	/* Unlink HFS first; update the list head when it is at the front. */
+	prev = NULL;
+	for (cur = vfsconf; cur != NULL && cur != hfs_entry;
+	    cur = cur->vfc_next) {
+		prev = cur;
+	}
+	if (cur == NULL) {
+		return;
+	}
+	if (prev == NULL) {
+		vfsconf = hfs_entry->vfc_next;
+	} else {
+		prev->vfc_next = hfs_entry->vfc_next;
+	}
+
+	/* Re-find mockfs after the unlink and insert HFS directly in front. */
+	prev = NULL;
+	for (cur = vfsconf; cur != mockfs_entry; cur = cur->vfc_next) {
+		prev = cur;
+	}
+	if (prev == NULL) {
+		hfs_entry->vfc_next = vfsconf;
+		vfsconf = hfs_entry;
+	} else {
+		hfs_entry->vfc_next = mockfs_entry;
+		prev->vfc_next = hfs_entry;
+	}
+
+	printf("SWEET HFS: vfsconf entry moved ahead of mockfs\n");
+}
+#endif
+
 void
 bsd_init(void)
 {
@@ -779,6 +838,8 @@ bsd_init(void)
 	/* HFS is built in on SWEET: register it like its kext would, before mounting root. */
 	extern void sweet_hfs_register(void);
 	sweet_hfs_register();
+	/* vfs_fsadd() appends HFS behind mockfs; mountroot must try HFS first. */
+	sweet_hfs_prioritize_root();
 #endif
 
 #if CONFIG_PROC_UUID_POLICY
