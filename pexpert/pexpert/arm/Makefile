@@ -15,6 +15,7 @@ PRIVATE_KERNELFILES = \
 	consistent_debug.h \
 	dockchannel.h \
 	PL192_VIC.h \
+	pe_irq.h \
 	protos.h \
 	apple_uart_regs.h
 

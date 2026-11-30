@@ -153,6 +153,10 @@ extern "C" int herolte_gpu_present_slot(uint32_t id, uint64_t first_pa);
 extern "C" int herolte_gpu_present_map(uint32_t id, const uint64_t *pages, unsigned n);
 extern "C" bool herolte_gpu_present_draw(int s, uint32_t off, uint32_t stride, uint32_t w, uint32_t h);
 #define SWEET_FB_GPU_MAX_PAGES 3072     /* one 12 MiB GPU slot (starlte_gpu.c): 1242x2208 x 5120 B */
+#else
+/* mach_absolute_time() of the first swap that put pixels on the panel (0: none yet). */
+extern "C" uint64_t sweet_fb_first_present;
+uint64_t sweet_fb_first_present;
 #endif
 
 enum {

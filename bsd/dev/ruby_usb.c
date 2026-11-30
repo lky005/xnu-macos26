@@ -55,6 +55,7 @@
 #include <kern/locks.h>
 #include <machine/machine_routines.h>
 #include <vm/vm_kern.h>
+#include <vm/vm_kern_xnu.h>
 /* 0225: TX3 CSR forward for EP3 (0x83) NAK-enable */
 #include <pexpert/pexpert.h>
 #include <pexpert/device_tree.h>
