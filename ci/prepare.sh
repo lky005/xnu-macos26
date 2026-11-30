@@ -37,8 +37,12 @@ git -C "${WORK}/dxb" checkout --detach "${DXB_COMMIT}"
 
 cur=$(git -C "${WORK}/dxb/xnu" rev-parse HEAD 2>/dev/null || true)
 if [ "${cur}" != "${XNU_COMMIT}" ]; then
-  rm -rf "${WORK}/dxb/xnu"
-  cp -a "${WORK}/xnu-src" "${WORK}/dxb/xnu"
+  if [ -d "${WORK}/dxb/xnu" ]; then
+    # Keep unchanged files' mtimes so commit changes can build incrementally.
+    rsync -a --checksum --delete "${WORK}/xnu-src/" "${WORK}/dxb/xnu/"
+  else
+    cp -a "${WORK}/xnu-src" "${WORK}/dxb/xnu"
+  fi
 fi
 
 # G1 branch: built-in IONetworkingFamily needs the SDK's TargetConditionals.h.

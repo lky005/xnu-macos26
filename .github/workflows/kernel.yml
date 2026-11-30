@@ -63,9 +63,9 @@ jobs:
             work/xnu-src
             work/kdk
             .ccache
-          key: xnu-${{ env.XNU_COMMIT }}-dxb-${{ env.DXB_COMMIT }}-${{ inputs.machine }}-${{ inputs.kconfig }}-${{ steps.tool.outputs.xcode }}-${{ hashFiles('ci/**','.github/workflows/kernel.yml') }}
+          key: xnu-dxb-${{ env.DXB_COMMIT }}-${{ inputs.machine }}-${{ inputs.kconfig }}-${{ steps.tool.outputs.xcode }}-${{ hashFiles('ci/**','.github/workflows/kernel.yml') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            xnu-${{ env.XNU_COMMIT }}-dxb-${{ env.DXB_COMMIT }}-${{ inputs.machine }}-${{ inputs.kconfig }}-
+            xnu-dxb-${{ env.DXB_COMMIT }}-${{ inputs.machine }}-${{ inputs.kconfig }}-${{ steps.tool.outputs.xcode }}-${{ hashFiles('ci/**','.github/workflows/kernel.yml') }}-
 
       - name: Prepare source
         run: bash ci/prepare.sh
@@ -86,8 +86,12 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+      - name: Ensure cache paths
+        if: always()
+        run: mkdir -p work/dxb/build work/dxb/fakeroot work/dxb/.cache work/dxb/venv work/dxb/xnu work/xnu-src work/kdk .ccache
+
       - name: Save build cache
-        if: success() && steps.cache.outputs.cache-hit != 'true'
+        if: always() && hashFiles('out/build.log') != ''
         uses: actions/cache/save@v4
         with:
           path: |
