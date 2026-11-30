@@ -12,7 +12,7 @@ on:
         type: string
         default: DEVELOPMENT
       xnu_commit:
-        description: "Apple XNU commit to build"
+        description: "Apple XNU commit to build (full 40-char SHA)"
         type: string
         default: fa6388064f836ddf096ac610ab87730dfedf5393
 
@@ -50,6 +50,23 @@ jobs:
           xcrun --show-sdk-version
           echo "xcode=$(xcodebuild -version | head -1 | tr ' ' '_')" >> "$GITHUB_OUTPUT"
 
+      # Toolchain-side cache: KDK + dxb venv/pip-cache. Changes only when the
+      # dxb pin, Xcode, or the CI scripts change; saved on first miss only.
+      - name: Restore toolchain cache
+        id: toolcache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            work/dxb/venv
+            work/dxb/.cache
+            work/kdk
+          key: xnu-tool-${{ env.DXB_COMMIT }}-${{ steps.tool.outputs.xcode }}-${{ hashFiles('ci/**','.github/workflows/kernel.yml') }}
+          restore-keys: |
+            xnu-tool-${{ env.DXB_COMMIT }}-${{ steps.tool.outputs.xcode }}-
+            xnu-dxb-${{ env.DXB_COMMIT }}-${{ inputs.machine }}-${{ inputs.kconfig }}-${{ steps.tool.outputs.xcode }}-
+
+      # Build-side cache: objects/dxbtree/source + ccache. Saved per run when
+      # the build actually compiled TUs (out/cache-ok).
       - name: Restore build cache
         id: cache
         uses: actions/cache/restore@v4
@@ -57,16 +74,20 @@ jobs:
           path: |
             work/dxb/build
             work/dxb/fakeroot
-            work/dxb/.cache
-            work/dxb/venv
             work/dxb/xnu
-            work/xnu-src
-            work/kdk
             .ccache
           key: xnu-dxb-${{ env.DXB_COMMIT }}-${{ inputs.machine }}-${{ inputs.kconfig }}-${{ steps.tool.outputs.xcode }}-${{ hashFiles('ci/**','.github/workflows/kernel.yml') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             xnu-dxb-${{ env.DXB_COMMIT }}-${{ inputs.machine }}-${{ inputs.kconfig }}-${{ steps.tool.outputs.xcode }}-${{ hashFiles('ci/**','.github/workflows/kernel.yml') }}-
             xnu-dxb-${{ env.DXB_COMMIT }}-${{ inputs.machine }}-${{ inputs.kconfig }}-${{ steps.tool.outputs.xcode }}-
+
+      - name: Cache audit
+        run: |
+          set -euo pipefail
+          for p in work/dxb/build work/dxb/fakeroot work/dxb/.cache work/dxb/venv work/dxb/xnu work/xnu-src work/kdk .ccache; do
+            if [ -e "$p" ]; then du -sh "$p"; fi
+          done
+          du -sh work 2>/dev/null || true
 
       - name: Prepare source
         run: bash ci/prepare.sh
@@ -92,16 +113,23 @@ jobs:
         run: mkdir -p work/dxb/build work/dxb/fakeroot work/dxb/.cache work/dxb/venv work/dxb/xnu work/xnu-src work/kdk .ccache
 
       - name: Save build cache
-        if: always() && hashFiles('out/build.log') != ''
+        if: always() && hashFiles('out/cache-ok') != ''
         uses: actions/cache/save@v4
         with:
           path: |
             work/dxb/build
             work/dxb/fakeroot
-            work/dxb/.cache
-            work/dxb/venv
             work/dxb/xnu
-            work/xnu-src
-            work/kdk
             .ccache
           key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - name: Save toolchain cache
+        if: always() && steps.toolcache.outputs.cache-hit != 'true' && hashFiles('out/build.log') != ''
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            work/dxb/venv
+            work/dxb/.cache
+            work/kdk
+          key: ${{ steps.toolcache.outputs.cache-primary-key }}

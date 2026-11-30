@@ -75,5 +75,12 @@ if command -v shasum >/dev/null; then
   done < <(find "${OUT}" -type f -print0)
 fi
 
+# Cache-save gate: only worth saving when the build actually compiled TUs.
+# An all-cache-hit relink leaves the object tree unchanged.
+rm -f "${OUT}/cache-ok"
+if [ -f "${OUT}/build.log" ] && grep -q -- "-MF " "${OUT}/build.log"; then
+  : > "${OUT}/cache-ok"
+fi
+
 echo "packaged:"
 ls -lh "${OUT}"
