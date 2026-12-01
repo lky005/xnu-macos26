@@ -5,6 +5,9 @@
 # Inline assembly doesn't interact well with LTO
 fbt_arm.o_CFLAGS_ADD += $(CFLAGS_NOLTO_FLAG)
 
+# libdeflate's arm headers include the compiler's own <arm_acle.h>/<arm_neon.h>.
+apfs_deflate.o_CFLAGS_ADD += -idirafter $(shell $(CC) -print-resource-dir)/include
+
 kern_csr.o_INCFLAGS += -I$(SRCROOT)/osfmk
 kern_debug.o_INCFLAGS += -I$(SRCROOT)/osfmk
 

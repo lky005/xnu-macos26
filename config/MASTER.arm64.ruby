@@ -128,3 +128,4 @@ options   CONFIG_KERNEL_TBI		# <kernel_tbi>
 options   CONFIG_KERNEL_TAGGING		# <kernel_tagging>
 
 options		SWEET_HFS		# Built-in Apple OSS HFS (SWEET)
+options		APFS		# Apple File System, read only (HakiOS, APSL)

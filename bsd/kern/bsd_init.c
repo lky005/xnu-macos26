@@ -842,6 +842,14 @@ bsd_init(void)
 	sweet_hfs_prioritize_root();
 #endif
 
+#if APFS
+	/* APFS is linked in on SWEET: register it before mounting root. */
+	extern void sweet_apfs_register(void);
+	extern void sweet_apfs_prioritize_root(void);
+	sweet_apfs_register();
+	sweet_apfs_prioritize_root();
+#endif
+
 #if CONFIG_PROC_UUID_POLICY
 	/* Initial proc_uuid_policy subsystem */
 	bsd_init_kprintf("calling proc_uuid_policy_init()\n");
