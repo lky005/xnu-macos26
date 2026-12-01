@@ -91,6 +91,15 @@ ml_grade_binary(cpu_type_t exectype, cpu_subtype_t execsubtype, cpu_subtype_t ex
 				return 10;
 			case CPU_SUBTYPE_ARM64_ALL:
 				return 9;
+#if !__has_feature(ptrauth_calls)
+			/*
+			 * A core without pointer authentication runs arm64e
+			 * code as arm64: PAC instructions are identities here,
+			 * and osfmk/arm64/sweet_a64e.c emulates the rest.
+			 */
+			case CPU_SUBTYPE_ARM64E:
+				return 8;
+#endif
 			}
 			break;
 
