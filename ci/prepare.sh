@@ -50,10 +50,17 @@ else
     if [ "${cur}" != "${XNU_COMMIT}" ]; then
       git -C "${WORK}/dxb/xnu" fetch --depth 1 origin "${XNU_COMMIT}"
       if [ -n "${cur}" ] && git -C "${WORK}/dxb/xnu" cat-file -e "${cur}^{commit}" 2>/dev/null; then
+        # Cache extraction changes ctime; refresh the index stat data first so
+        # read-tree does not treat clean entries as modified.
+        git -C "${WORK}/dxb/xnu" update-index -q --refresh || true
         # Update only paths that differ between the two commits; unchanged
         # files keep their cached mtimes, so dxb rebuilds only the delta.
-        git -C "${WORK}/dxb/xnu" read-tree -u -m "${cur}" "${XNU_COMMIT}"
-        git -C "${WORK}/dxb/xnu" reset --soft "${XNU_COMMIT}"
+        if git -C "${WORK}/dxb/xnu" read-tree -u -m "${cur}" "${XNU_COMMIT}"; then
+          git -C "${WORK}/dxb/xnu" reset --soft "${XNU_COMMIT}"
+        else
+          echo "prepare: read-tree failed, falling back to full checkout"
+          git -C "${WORK}/dxb/xnu" checkout --detach --force "${XNU_COMMIT}"
+        fi
       else
         git -C "${WORK}/dxb/xnu" checkout --detach --force "${XNU_COMMIT}"
       fi
