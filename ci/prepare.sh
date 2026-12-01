@@ -15,7 +15,7 @@ echo "xnu: ${XNU_REPO} @ ${XNU_COMMIT}"
 echo "dxb: ${DXB_REPO} @ ${DXB_COMMIT}"
 
 # Fast path: the cached dxb/xnu tree already matches this commit and this
-# script, so skip the clone/fetch/rsync (and its --checksum scan) entirely.
+# script, so skip the fetch/checkout entirely.
 PREP_HASH=$(shasum -a 256 "${ROOT}/ci/prepare.sh" | cut -d' ' -f1)
 STAMP="xnu=${XNU_COMMIT} dxb=${DXB_COMMIT} prep=${PREP_HASH}"
 STAMP_FILE="${WORK}/dxb/xnu/.ci-stamp"
@@ -39,22 +39,16 @@ else
   git -C "${WORK}/dxb" fetch --depth 1 origin "${DXB_COMMIT}"
   git -C "${WORK}/dxb" checkout --detach "${DXB_COMMIT}"
 
-  if [ ! -d "${WORK}/xnu-src/.git" ]; then
-    rm -rf "${WORK}/xnu-src"
-    git clone --filter=blob:none "${XNU_REPO}" "${WORK}/xnu-src"
+  if [ ! -d "${WORK}/dxb/xnu/.git" ]; then
+    rm -rf "${WORK}/dxb/xnu"
+    git clone --filter=blob:none "${XNU_REPO}" "${WORK}/dxb/xnu"
   fi
-  git -C "${WORK}/xnu-src" fetch --depth 1 origin "${XNU_COMMIT}"
-  git -C "${WORK}/xnu-src" checkout --detach "${XNU_COMMIT}"
-
-  cur=$(git -C "${WORK}/dxb/xnu" rev-parse HEAD 2>/dev/null || true)
-  if [ "${cur}" != "${XNU_COMMIT}" ]; then
-    if [ -d "${WORK}/dxb/xnu" ]; then
-      # Keep unchanged files' mtimes so commit changes can build incrementally.
-      rsync -a --checksum --delete "${WORK}/xnu-src/" "${WORK}/dxb/xnu/"
-    else
-      cp -a "${WORK}/xnu-src" "${WORK}/dxb/xnu"
-    fi
-  fi
+  git -C "${WORK}/dxb/xnu" remote set-url origin "${XNU_REPO}" 2>/dev/null ||
+    git -C "${WORK}/dxb/xnu" remote add origin "${XNU_REPO}"
+  git -C "${WORK}/dxb/xnu" fetch --depth 1 origin "${XNU_COMMIT}"
+  # Checkout updates only changed files; unchanged mtimes stay older than the
+  # cached objects, so dxb rebuilds only the delta.
+  git -C "${WORK}/dxb/xnu" checkout --detach --force "${XNU_COMMIT}"
 
   # G1 branch: built-in IONetworkingFamily needs the SDK's TargetConditionals.h.
   if [ -d "${WORK}/dxb/xnu/iokit/sweet_ionet" ]; then
