@@ -3095,6 +3095,22 @@ thread_last_run_time(thread_t th)
 }
 
 /*
+ * APFS lock statistics: how long the current thread has been runnable
+ * (running included) and how long it has run, in mach_absolute_time units.
+ */
+void
+thread_runnable_and_run_self(uint64_t *runnable, uint64_t *run)
+{
+	thread_t thread = current_thread();
+	boolean_t istate = ml_set_interrupts_enabled(FALSE);
+	uint64_t now = mach_absolute_time();
+
+	*runnable = thread->runnable_timer.all_bits + (now - thread->runnable_timer.tstamp);
+	*run = recount_current_thread_time_mach();
+	ml_set_interrupts_enabled(istate);
+}
+
+/*
  * Shared resource contention management
  *
  * The scheduler attempts to load balance the shared resource intensive

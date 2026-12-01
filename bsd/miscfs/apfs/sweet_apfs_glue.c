@@ -11,26 +11,10 @@
 #include <sys/systm.h>
 #include <sys/mount.h>
 #include <sys/mount_internal.h>
-#include <kern/recount.h>
-#include <kern/thread.h>
 #include <libkern/libkern.h>
-#include <machine/machine_routines.h>
 
 extern struct vfsops apfs_vfsops;
 extern struct vnodeopv_desc apfs_vnodeop_opv_desc;
-
-/* APFS lock statistics: how long the current thread has been runnable and running. */
-void
-thread_runnable_and_run_self(uint64_t *runnable, uint64_t *run)
-{
-	thread_t thread = current_thread();
-	boolean_t istate = ml_set_interrupts_enabled(FALSE);
-	uint64_t now = mach_absolute_time();
-
-	*runnable = thread->runnable_timer.all_bits + (now - thread->runnable_timer.tstamp);
-	*run = recount_current_thread_time_mach();
-	ml_set_interrupts_enabled(istate);
-}
 
 static vfstable_t sweet_apfs_vfs_handle;
 
