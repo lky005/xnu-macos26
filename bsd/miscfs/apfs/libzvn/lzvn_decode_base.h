@@ -77,6 +77,15 @@ store8(void *ptr, uint64_t data)
 	memcpy(ptr, &data, sizeof(data));
 }
 
+LZFSE_INLINE uintmax_t
+extract(uintmax_t container, unsigned lsb, unsigned width)
+{
+	if (width == sizeof(container) * 8) {
+		return container;
+	}
+	return (container >> lsb) & (((uintmax_t)1 << width) - 1);
+}
+
 /*! @abstract Base decoder state. */
 typedef struct {
 
