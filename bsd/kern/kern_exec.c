@@ -1932,7 +1932,7 @@ exec_mach_imgact(struct image_params *imgp)
 	vm_map_switch_context_t switch_ctx;
 	vm_map_t old_map = VM_MAP_NULL;
 	vm_map_t map = VM_MAP_NULL;
-	load_return_t           lret;
+	load_return_t           lret = LOAD_SUCCESS;
 	load_result_t           load_result = {};
 	struct _posix_spawnattr *psa = NULL;
 	int                     spawn = (imgp->ip_flags & IMGPF_SPAWN);
@@ -2868,6 +2868,12 @@ cleanup_rosetta_fp:
 	goto done;
 
 badtoolate:
+	printf("SWEET DBG: badtoolate pid=%d name=%s error=%d lret=%d "
+	    "cputype=0x%x cpusubtype=0x%x flags=0x%x reason=%d/%d\n",
+	    proc_getpid(p), p->p_name, error, lret,
+	    imgp->ip_origcputype, imgp->ip_origcpusubtype, imgp->ip_flags,
+	    exec_failure_reason ? (int)exec_failure_reason->osr_namespace : -1,
+	    exec_failure_reason ? (int)exec_failure_reason->osr_code : -1);
 	/* Don't allow child process to execute any instructions */
 	if (!spawn) {
 		{
