@@ -173,6 +173,7 @@ bsd/miscfs/mockfs/mockfs_vfsops.c	optional mockfs
 bsd/miscfs/mockfs/mockfs_vnops.c	optional mockfs
 bsd/miscfs/apfs/apfs_deflate.c		optional apfs
 bsd/miscfs/apfs/apfs_zbitmap.c		optional apfs
+bsd/miscfs/apfs/libzvn/lzvn_decode_base.c	optional apfs
 bsd/miscfs/apfs/apfs_lib.c		optional apfs
 bsd/miscfs/apfs/apfs_write.c		optional apfs
 bsd/miscfs/apfs/apfs_store.c		optional apfs

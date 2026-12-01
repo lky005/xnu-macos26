@@ -27,6 +27,7 @@
 #endif
 #include "libdeflate/libdeflate.h"
 #include "libzbitmap/libzbitmap.h"
+#include "libzvn/lzvn_decode_base.h"
 #ifdef KERNEL
 #include <libkern/crypto/sha2.h>
 #else
@@ -2763,11 +2764,13 @@ cfile_header(struct apfs_vol *vol, const struct apfs_inode *ino, bool *compresse
 	*size = le64(hdr + 8);
 	switch (*type) {
 	case APFS_DECMPFS_TYPE_ZLIB_ATTR:
+	case APFS_DECMPFS_TYPE_LZVN_ATTR:
 	case APFS_DECMPFS_TYPE_RAW_ATTR:
 	case APFS_DECMPFS_TYPE_LZBITMAP_ATTR:
 		*in_rsrc = false;
 		return 0;
 	case APFS_DECMPFS_TYPE_ZLIB_RSRC:
+	case APFS_DECMPFS_TYPE_LZVN_RSRC:
 	case APFS_DECMPFS_TYPE_RAW_RSRC:
 	case APFS_DECMPFS_TYPE_LZBITMAP_RSRC:
 		*in_rsrc = true;
@@ -3220,9 +3223,43 @@ apfs_inflate_counted(struct apfs_nx *nx, const uint8_t *src, size_t src_len, uin
  * set is stored after that byte.
  */
 static int
+apfs_lzvn_decode_piece(const uint8_t *src, size_t src_len, uint8_t *dst, size_t dst_len,
+    size_t *out)
+{
+	lzvn_decoder_state state;
+
+	memset(&state, 0, sizeof(state));
+	state.src = src;
+	state.src_end = src + src_len;
+	state.dst_begin = dst;
+	state.dst = dst;
+	state.dst_end = dst + dst_len;
+
+	while (state.dst < state.dst_end && !state.end_of_stream && state.src < state.src_end) {
+		const unsigned char *src_before = state.src;
+		unsigned char *dst_before = state.dst;
+
+		lzvn_decode(&state);
+		if (state.src == src_before && state.dst == dst_before) {
+			break;
+		}
+	}
+
+	*out = (size_t)(state.dst - dst);
+	if (*out != dst_len) {
+		apfs_log("an LZVN piece of %zu bytes produced %zu of %zu\n", src_len, *out, dst_len);
+		return EIO;
+	}
+	return 0;
+}
+
+static int
 apfs_decode_piece(uint32_t type, struct libdeflate_decompressor *d, const uint8_t *src,
     size_t src_len, uint8_t *dst, size_t dst_len, size_t *out, bool *fell_back)
 {
+	if (type == APFS_DECMPFS_TYPE_LZVN_ATTR || type == APFS_DECMPFS_TYPE_LZVN_RSRC) {
+		return apfs_lzvn_decode_piece(src, src_len, dst, dst_len, out);
+	}
 	if (type != APFS_DECMPFS_TYPE_LZBITMAP_ATTR && type != APFS_DECMPFS_TYPE_LZBITMAP_RSRC) {
 		return apfs_inflate_fast(d, src, src_len, dst, dst_len, out, fell_back);
 	}
@@ -3275,6 +3312,7 @@ decmpfs_attr(struct apfs_nx *nx, uint32_t type, const uint8_t *src, size_t src_l
 		return 0;
 	}
 	case APFS_DECMPFS_TYPE_ZLIB_ATTR:
+	case APFS_DECMPFS_TYPE_LZVN_ATTR:
 	case APFS_DECMPFS_TYPE_LZBITMAP_ATTR: {
 		bool fb = false;
 		int error = apfs_decode_piece(type, NULL, src, src_len, dst, want, out, &fb);
