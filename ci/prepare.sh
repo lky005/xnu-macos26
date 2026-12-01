@@ -42,13 +42,23 @@ else
   if [ ! -d "${WORK}/dxb/xnu/.git" ]; then
     rm -rf "${WORK}/dxb/xnu"
     git clone --filter=blob:none "${XNU_REPO}" "${WORK}/dxb/xnu"
+    git -C "${WORK}/dxb/xnu" checkout --detach "${XNU_COMMIT}"
+  else
+    git -C "${WORK}/dxb/xnu" remote set-url origin "${XNU_REPO}" 2>/dev/null ||
+      git -C "${WORK}/dxb/xnu" remote add origin "${XNU_REPO}"
+    cur=$(git -C "${WORK}/dxb/xnu" rev-parse HEAD 2>/dev/null || true)
+    if [ "${cur}" != "${XNU_COMMIT}" ]; then
+      git -C "${WORK}/dxb/xnu" fetch --depth 1 origin "${XNU_COMMIT}"
+      if [ -n "${cur}" ] && git -C "${WORK}/dxb/xnu" cat-file -e "${cur}^{commit}" 2>/dev/null; then
+        # Update only paths that differ between the two commits; unchanged
+        # files keep their cached mtimes, so dxb rebuilds only the delta.
+        git -C "${WORK}/dxb/xnu" read-tree -u -m "${cur}" "${XNU_COMMIT}"
+        git -C "${WORK}/dxb/xnu" reset --soft "${XNU_COMMIT}"
+      else
+        git -C "${WORK}/dxb/xnu" checkout --detach --force "${XNU_COMMIT}"
+      fi
+    fi
   fi
-  git -C "${WORK}/dxb/xnu" remote set-url origin "${XNU_REPO}" 2>/dev/null ||
-    git -C "${WORK}/dxb/xnu" remote add origin "${XNU_REPO}"
-  git -C "${WORK}/dxb/xnu" fetch --depth 1 origin "${XNU_COMMIT}"
-  # Checkout updates only changed files; unchanged mtimes stay older than the
-  # cached objects, so dxb rebuilds only the delta.
-  git -C "${WORK}/dxb/xnu" checkout --detach --force "${XNU_COMMIT}"
 
   # G1 branch: built-in IONetworkingFamily needs the SDK's TargetConditionals.h.
   if [ -d "${WORK}/dxb/xnu/iokit/sweet_ionet" ]; then
@@ -59,6 +69,16 @@ else
   printf '%s\n' "${STAMP}" > "${STAMP_FILE}"
   echo "prepare: source synced, stamp written"
 fi
+
+mkdir -p "${ROOT}/out"
+{
+  echo "prepare_time: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  stat -f "%m %N" "${WORK}/dxb/xnu/bsd/kern/thread.c" 2>/dev/null || true
+  obj=$(find "${WORK}/dxb/build" -name thread.o -print -quit 2>/dev/null || true)
+  if [ -n "${obj}" ]; then
+    stat -f "%m %N" "${obj}" 2>/dev/null || true
+  fi
+} > "${ROOT}/out/prepare-stat.txt"
 
 if ! command -v gum >/dev/null || ! command -v jq >/dev/null || ! command -v cmake >/dev/null || ! command -v ninja >/dev/null || ! command -v ccache >/dev/null; then
   export HOMEBREW_NO_AUTO_UPDATE=1
