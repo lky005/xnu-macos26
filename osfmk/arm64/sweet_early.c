@@ -142,7 +142,7 @@ sweet_early_clear_row(void)
 {
 	for (unsigned int y = 0; y < EARLY_CELL_H; y++) {
 		volatile uint32_t *line = EARLY_FB + (early_row * EARLY_CELL_H + y) * EARLY_STRIDE;
-		for (unsigned int x = 0; x < EARLY_WIDTH; x++) {
+		for (unsigned int x = 0; x < EARLY_STRIDE; x++) {
 			line[x] = 0xff000000u;
 		}
 	}
@@ -248,6 +248,15 @@ sweet_early_relocate(uint64_t base)
 void
 sweet_early_disable(void)
 {
+	if (!early_console_attached) {
+		for (unsigned int y = EARLY_HEIGHT - 32; y < EARLY_HEIGHT; y++) {
+			volatile uint32_t *line = EARLY_FB + y * EARLY_STRIDE;
+			for (unsigned int x = 0; x < EARLY_STRIDE; x++) {
+				line[x] = 0xff000000u;
+			}
+		}
+		__asm__ volatile("dsb sy" ::: "memory");
+	}
 	early_disabled = 1;
 	__asm__ volatile("dsb sy" ::: "memory");
 }
@@ -265,7 +274,7 @@ sweet_early_console_attach(void)
 	}
 	for (unsigned int y = 0; y < EARLY_HEIGHT; y++) {
 		volatile uint32_t *line = EARLY_FB + y * EARLY_STRIDE;
-		for (unsigned int x = 0; x < EARLY_WIDTH; x++) {
+		for (unsigned int x = 0; x < EARLY_STRIDE; x++) {
 			line[x] = 0xff000000u;
 		}
 	}

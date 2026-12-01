@@ -778,9 +778,11 @@ static uint32_t fbcon_cols, fbcon_rows, fbcon_col, fbcon_row;
 static void
 fbcon_clear_row(uint32_t row)
 {
+	uint32_t line_pixels = fbcon_stride / 4;
+
 	for (uint32_t y = row * 16 * FBCON_SCALE; y < (row + 1) * 16 * FBCON_SCALE; y++) {
-		volatile uint32_t *line = fbcon_base + y * (fbcon_stride / 4);
-		for (uint32_t x = 0; x < fbcon_width; x++) {
+		volatile uint32_t *line = fbcon_base + y * line_pixels;
+		for (uint32_t x = 0; x < line_pixels; x++) {
 			line[x] = FBCON_BG;
 		}
 	}
